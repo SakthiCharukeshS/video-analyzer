@@ -1,0 +1,29 @@
+"""Central configuration, read from environment variables (.env supported)."""
+import os
+from dataclasses import dataclass
+from pathlib import Path
+
+try:  # optional dependency, only for local development convenience
+    from dotenv import load_dotenv
+    load_dotenv()
+except ImportError:
+    pass
+
+
+@dataclass(frozen=True)
+class Settings:
+    base_url: str = os.getenv("LLM_BASE_URL", "https://generativelanguage.googleapis.com/v1beta/openai/")
+    api_key: str = os.getenv("LLM_API_KEY", "")
+    llm_model: str = os.getenv("LLM_MODEL", "gemini-2.5-flash")
+    vision_model: str = os.getenv("VISION_MODEL", "gemini-2.5-flash")
+    whisper_size: str = os.getenv("WHISPER_SIZE", "base")
+    max_video_seconds: int = int(os.getenv("MAX_VIDEO_SECONDS", "600"))
+    max_frames: int = int(os.getenv("MAX_FRAMES", "40"))
+    frame_width: int = int(os.getenv("FRAME_WIDTH", "768"))
+    workdir: Path = Path(os.getenv("WORKDIR", "work"))
+
+
+def get_settings() -> Settings:
+    s = Settings()
+    s.workdir.mkdir(parents=True, exist_ok=True)
+    return s
