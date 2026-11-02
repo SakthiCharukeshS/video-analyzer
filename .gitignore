@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.env
+.venv/
+work/
+*.mp4
+*.wav
+*.jpg
+.pytest_cache/
