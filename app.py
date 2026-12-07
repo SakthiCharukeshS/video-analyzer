@@ -32,7 +32,7 @@ with gr.Blocks(title="VidLens - open video analyser") as demo:
             summary = gr.Markdown(label="Summary")
             answer = gr.Markdown(label="Answer")
     with gr.Accordion("Raw timeline", open=False):
-        timeline = gr.Textbox(lines=18, show_copy_button=True, label="Timeline")
+        timeline = gr.Textbox(lines=18, label="Timeline")
     btn.click(analyse, [url, file, question], [summary, answer, timeline])
 
 if __name__ == "__main__":
