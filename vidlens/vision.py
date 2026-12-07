@@ -28,7 +28,7 @@ def _describe(settings: Settings, kf: Keyframe) -> str:
         return f"[frame description unavailable: {str(e)[:80]}]"
 
 
-def describe_frames(settings: Settings, frames: list[Keyframe], workers: int = 4) -> list[tuple[float, str]]:
+def describe_frames(settings: Settings, frames: list[Keyframe], workers: int = 2) -> list[tuple[float, str]]:
     with ThreadPoolExecutor(max_workers=workers) as ex:
         texts = list(ex.map(lambda k: _describe(settings, k), frames))
     return [(k.t, t) for k, t in zip(frames, texts)]
