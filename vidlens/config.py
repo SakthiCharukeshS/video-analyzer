@@ -21,6 +21,11 @@ class Settings:
     max_frames: int = int(os.getenv("MAX_FRAMES", "40"))
     frame_width: int = int(os.getenv("FRAME_WIDTH", "768"))
     workdir: Path = Path(os.getenv("WORKDIR", "work"))
+    # --- Fast mode (native Gemini video understanding) ---
+    gemini_model: str = os.getenv("GEMINI_MODEL", "gemini-3.7-flash")
+    segment_minutes: int = int(os.getenv("SEGMENT_MINUTES", "60"))
+    # segments longer than this use lower frame detail so they fit the context window
+    low_res_above_minutes: int = int(os.getenv("LOW_RES_ABOVE_MINUTES", "40"))
 
 
 def get_settings() -> Settings:
