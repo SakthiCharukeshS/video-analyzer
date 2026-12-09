@@ -50,4 +50,3 @@ def test_prompt_includes_question_and_prior():
     p = build_prompt("who is the speaker?", "earlier summary", 3600, 7200, 1)
     assert "who is the speaker?" in p and "earlier summary" in p and "part 2" in p
     assert "earlier" not in build_prompt("", "", 0, 3600, 0)
-
