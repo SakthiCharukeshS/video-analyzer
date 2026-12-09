@@ -25,6 +25,8 @@ class Settings:
     gemini_model: str = os.getenv("GEMINI_MODEL", "gemini-3.7-flash")
     segment_minutes: int = int(os.getenv("SEGMENT_MINUTES", "60"))
     # segments longer than this use lower frame detail so they fit the context window
+    max_parts: int = int(os.getenv("MAX_PARTS", "4"))                 # 4 parts = 4 hours
+    rate_limit_per_hour: int = int(os.getenv("RATE_LIMIT_PER_HOUR", "3"))
     low_res_above_minutes: int = int(os.getenv("LOW_RES_ABOVE_MINUTES", "40"))
 
 

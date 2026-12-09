@@ -6,6 +6,7 @@ a time; the caller keeps state and asks for the next segment.
 """
 import re
 import time
+from functools import lru_cache
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
@@ -63,29 +64,44 @@ def plan_segment(start_min: float, segment_min: float, duration_s: float | None)
     return start_s, end_s, has_more
 
 
+LECTURE_FORMAT = """Produce EXACTLY these four sections, with these exact headings, in this order:
+
+## Chapters
+- [MM:SS] Chapter title (one line each; 4-10 chapters for this clip)
+
+## Key terms
+- **Term**: one-sentence definition as taught in the video
+
+## Study notes
+Organised bullets under short sub-headings. Put a [MM:SS] timestamp on every main point. Include formulas (plain text), worked examples, steps, and what is shown on slides, board or screen.
+
+## Quiz
+5 multiple-choice questions about this clip. Each has options A-D, then a line "Answer: X" after the options."""
+
+
 def build_prompt(question: str, prior: str, start_s: int, end_s: int, part_index: int) -> str:
     parts = [
-        "You are analysing a video. Use BOTH the audio (speech) and the visuals.",
+        "You are turning a lecture or tutorial video into study notes. Use BOTH the audio and "
+        "the visuals (slides, whiteboard, code, diagrams, on-screen text).",
         "Write every timestamp as MM:SS measured from the START OF THE CLIP YOU WERE GIVEN "
         "(never H:MM:SS), in square brackets like [02:15].",
         "Never invent content. If speech is unclear or something is not visible, say so "
-        "instead of guessing. Spell names and technical terms carefully.",
+        "instead of guessing. Spell names and technical terms exactly as spoken or shown.",
+        "Write math in plain text (for example V_t = V_t-1 + inflow - outflow). "
+        "Do not use LaTeX or dollar signs.",
     ]
     if part_index > 0:
         parts.append(
             f"This clip is part {part_index + 1} of a longer video, starting at "
             f"{fmt_ts(start_s)}. Earlier parts were summarised as:\n---\n{prior[-5000:]}\n---\n"
-            "Do not repeat earlier material; focus on this part and note how it connects."
+            "Do not repeat earlier material; focus on this part."
         )
-    parts.append(
-        "Produce these sections:\n"
-        "1. **Overview** (3-5 sentences)\n"
-        "2. **Key points** (bullets, each with a timestamp)\n"
-        "3. **Notable visuals** (slides, charts, demos, on-screen text, with timestamps)\n"
-        "4. **Claims worth fact-checking** (or say none)"
-    )
+    parts.append(LECTURE_FORMAT)
     if question.strip():
-        parts.append(f"5. **Answer to this question**: {question.strip()} (cite timestamps)")
+        parts.append(
+            "After the Quiz add a fifth section `## Your question` that answers: "
+            f"{question.strip()} (cite timestamps; say so if this clip does not cover it)."
+        )
     return "\n\n".join(parts)
 
 
@@ -124,6 +140,7 @@ def _retry(fn, log: Callable[[str], None]):
             raise RuntimeError(_friendly(e)) from e
 
 
+@lru_cache(maxsize=64)
 def _duration(source: str) -> float | None:
     """Best-effort duration; None if unknown (blocked, no ffmpeg, ...)."""
     try:
