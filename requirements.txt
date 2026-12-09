@@ -1,7 +1,5 @@
-yt-dlp
-faster-whisper
-scenedetect[opencv-headless]
-openai>=1.40
 gradio>=4.40
-pytest
 google-genai
+yt-dlp[default]
+deno
+python-dotenv
