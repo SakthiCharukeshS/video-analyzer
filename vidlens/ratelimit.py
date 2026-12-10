@@ -30,3 +30,10 @@ class RateLimiter:
             q = self._hits[key]
             self._trim(q, now)
             return int(self.window - (now - q[0])) + 1 if len(q) >= self.limit and q else 0
+
+    def refund(self, key: str) -> None:
+        """Give back the most recent slot (used when a second limiter rejects the request)."""
+        with self._lock:
+            q = self._hits.get(key)
+            if q:
+                q.pop()
