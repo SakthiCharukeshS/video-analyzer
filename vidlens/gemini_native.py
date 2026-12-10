@@ -99,8 +99,9 @@ def build_prompt(question: str, prior: str, start_s: int, end_s: int, part_index
     parts.append(LECTURE_FORMAT)
     if question.strip():
         parts.append(
-            "After the Quiz add a fifth section `## Your question` that answers: "
-            f"{question.strip()} (cite timestamps; say so if this clip does not cover it)."
+            "After the Quiz add a fifth section `## Your question` that answers this directly "
+            f"with the actual answer: {question.strip()} Cite timestamps. Do not refer the reader "
+            "to other sections or say that notes were compiled; if this clip does not cover it, say so."
         )
     return "\n\n".join(parts)
 
@@ -156,7 +157,19 @@ def _duration(source: str) -> float | None:
         return None
 
 
-def _upload(client, path: str, log: Callable[[str], None]):
+def make_client(settings: Settings):
+    from google import genai
+    from google.genai import types
+
+    if not settings.api_key:
+        raise RuntimeError("No Gemini API key. Add LLM_API_KEY to .env or paste one in the UI.")
+    return genai.Client(
+        api_key=settings.api_key,
+        http_options=types.HttpOptions(timeout=settings.api_timeout_s * 1000),
+    )
+
+
+def upload_file(client, path: str, log: Callable[[str], None]):
     f = client.files.upload(file=path)
     while f.state is not None and f.state.name == "PROCESSING":
         log("Google is processing the uploaded video...")
@@ -167,27 +180,35 @@ def _upload(client, path: str, log: Callable[[str], None]):
     return f
 
 
+def delete_file(client, f) -> None:
+    try:
+        client.files.delete(name=f.name)     # don't leave users' videos on Google's side
+    except Exception:
+        pass
+
+
 def analyze_fast(settings: Settings, source: str, question: str = "", start_min: float = 0,
                  prior: str = "", part_index: int = 0,
-                 progress: Callable[[str], None] | None = None) -> FastResult:
-    from google import genai
+                 progress: Callable[[str], None] | None = None,
+                 client=None, uploaded=None) -> FastResult:
     from google.genai import types
 
     log = progress or (lambda m: None)
-    if not settings.api_key:
-        raise RuntimeError("No Gemini API key. Add LLM_API_KEY to .env or paste one in the UI.")
-    client = genai.Client(api_key=settings.api_key)
+    client = client or make_client(settings)
 
     log("Checking video length...")
     duration = _duration(source)
     start_s, end_s, has_more = plan_segment(start_min, settings.segment_minutes, duration)
 
     meta = types.VideoMetadata(start_offset=f"{start_s}s", end_offset=f"{end_s}s")
+    own_upload = None
     if is_url(source):
         video = types.Part(file_data=types.FileData(file_uri=source), video_metadata=meta)
     else:
-        log("Uploading video to Google...")
-        f = _upload(client, source, log)
+        f = uploaded
+        if f is None:
+            log("Uploading video to Google...")
+            f = own_upload = upload_file(client, source, log)
         video = types.Part(
             file_data=types.FileData(file_uri=f.uri, mime_type=f.mime_type), video_metadata=meta
         )
@@ -199,13 +220,17 @@ def analyze_fast(settings: Settings, source: str, question: str = "", start_min:
     prompt = build_prompt(question, prior, start_s, end_s, part_index)
 
     log(f"Gemini is watching {fmt_ts(start_s)} - {fmt_ts(end_s)}...")
-    resp = _retry(
-        lambda: client.models.generate_content(
-            model=settings.gemini_model,
-            contents=types.Content(parts=[video, types.Part(text=prompt)]),
-            config=types.GenerateContentConfig(**cfg),
-        ),
-        log,
-    )
+    try:
+        resp = _retry(
+            lambda: client.models.generate_content(
+                model=settings.gemini_model,
+                contents=types.Content(parts=[video, types.Part(text=prompt)]),
+                config=types.GenerateContentConfig(**cfg),
+            ),
+            log,
+        )
+    finally:
+        if own_upload is not None:
+            delete_file(client, own_upload)
     text = shift_timestamps((resp.text or "").strip(), start_s)
     return FastResult(text, start_s, end_s, has_more, duration)

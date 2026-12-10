@@ -27,6 +27,9 @@ class Settings:
     # segments longer than this use lower frame detail so they fit the context window
     max_parts: int = int(os.getenv("MAX_PARTS", "4"))                 # 4 parts = 4 hours
     rate_limit_per_hour: int = int(os.getenv("RATE_LIMIT_PER_HOUR", "3"))
+    daily_cap: int = int(os.getenv("DAILY_VIDEO_CAP", "40"))          # shared-key videos per day, all visitors
+    max_upload_mb: int = int(os.getenv("MAX_UPLOAD_MB", "200"))
+    api_timeout_s: int = int(os.getenv("API_TIMEOUT_S", "600"))
     low_res_above_minutes: int = int(os.getenv("LOW_RES_ABOVE_MINUTES", "40"))
 
 
