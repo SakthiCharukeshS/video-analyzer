@@ -7,6 +7,15 @@ import uuid
 
 import gradio as gr
 
+try:  # only exists on Hugging Face ZeroGPU Spaces; harmless everywhere else
+    import spaces
+
+    @spaces.GPU
+    def _gpu_placeholder():
+        pass
+except ImportError:
+    pass
+
 from vidlens.config import get_settings
 from vidlens.housekeeping import cleanup_old
 from vidlens.lecture import analyze_lecture
