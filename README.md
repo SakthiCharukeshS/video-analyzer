@@ -34,6 +34,8 @@ Open pipeline: `pip install -r requirements-open.txt` (needs ffmpeg), then
 Create a Gradio Space, push this repo, add `LLM_API_KEY` as a Space secret.
 Visitors get `RATE_LIMIT_PER_HOUR` free videos, or can paste their own key.
 
+[https://huggingface.co/spaces/sakthicharukesh/lecturelens](https://sakthicharukesh-lecturelens.hf.space)
+
 ## Limitations
 - Public videos only (no private, age-restricted or live streams).
 - Free Gemini quota is shared: about 8 hours of YouTube video per day per key.
